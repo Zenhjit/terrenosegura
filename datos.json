@@ -1,0 +1,47 @@
+{
+    "terrenos": [
+        {
+            "titulo": "Terreno Residencial Vista Hermosa",
+            "ubicacion": "Zona Norte, Ciudad",
+            "descripcion": "Hermoso terreno con vista panorámica, ideal para casa de descanso o residencia principal",
+            "medidas": "500 m²",
+            "precio": "$45,000 USD",
+            "imagenes": [
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80"
+            ]
+        },
+        {
+            "titulo": "Terreno Comercial Zona Centro",
+            "ubicacion": "Centro de la Ciudad",
+            "descripcion": "Excelente ubicación para negocio, cerca de bancos y comercios",
+            "medidas": "300 m²",
+            "precio": "$65,000 USD",
+            "imagenes": [
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80"
+            ]
+        },
+        {
+            "titulo": "Terreno Campestre",
+            "ubicacion": "Zona Rural, 20km de la ciudad",
+            "descripcion": "Perfecto para desarrollar un proyecto agropecuario o casa de campo",
+            "medidas": "2000 m²",
+            "precio": "$35,000 USD",
+            "imagenes": [
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+                "https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80"
+            ]
+        }
+    ],
+    "contacto": {
+        "nombre": "Juan Pérez - Asesor Inmobiliario",
+        "telefono": "+52 555 123 4567",
+        "whatsapp": "+521234567890",
+        "email": "ventas@terrenospremium.com",
+        "horario": "Lun-Vie 9:00 - 18:00, Sáb 9:00 - 14:00"
+    }
+}

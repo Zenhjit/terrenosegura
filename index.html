@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terrenos en Venta</title>
+    <link rel="stylesheet" href="estilos.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Lightbox CSS para la galería -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/css/lightbox.min.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Terrenos Premium</div>
+            <div class="nav-links">
+                <a href="#inicio" data-i18n="home">Inicio</a>
+                <a href="#terrenos" data-i18n="lands">Terrenos</a>
+                <a href="#contacto" data-i18n="contact">Contacto</a>
+                <!-- Selector de moneda -->
+                <div class="currency-selector">
+                    <select id="currency-select" onchange="cambiarMoneda()">
+                        <option value="USD">USD $</option>
+                        <option value="MXN" selected>MXN $</option>
+                    </select>
+                </div>
+                <a href="admin.html" class="admin-link"><i class="fas fa-cog"></i> Admin</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="inicio" class="hero">
+            <h1 data-i18n="hero-title">Encuentra el Terreno Perfecto para tu Proyecto</h1>
+            <p data-i18n="hero-subtitle">Las mejores ubicaciones, precios competitivos y asesoría personalizada</p>
+        </section>
+
+        <section id="terrenos" class="terrenos">
+            <h2 data-i18n="available-lands">Terrenos Disponibles</h2>
+            <div id="terrenos-container" class="terrenos-grid">
+                <!-- Los terrenos se cargarán dinámicamente aquí -->
+            </div>
+        </section>
+
+        <section id="contacto" class="contacto">
+            <h2 data-i18n="contact-info">Información de Contacto</h2>
+            <div id="contacto-info" class="contacto-card">
+                <!-- La información de contacto se cargará dinámicamente -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de galería personalizado -->
+    <div id="galeria-modal" class="galeria-modal" style="display: none;">
+        <div class="galeria-contenido">
+            <span class="cerrar-galeria" onclick="cerrarGaleria()">&times;</span>
+            <h3 id="galeria-titulo"></h3>
+            <div class="galeria-principal">
+                <img id="galeria-imagen-principal" src="" alt="Imagen principal">
+            </div>
+            <div class="galeria-miniaturas" id="galeria-miniaturas">
+                <!-- Las miniaturas se cargarán dinámicamente -->
+            </div>
+            <div class="galeria-controles">
+                <button class="galeria-btn" onclick="cambiarImagen(-1)"><i class="fas fa-chevron-left"></i></button>
+                <span id="contador-imagen">1 / 1</span>
+                <button class="galeria-btn" onclick="cambiarImagen(1)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 Terrenos Premium. Todos los derechos reservados.</p>
+        <div class="exchange-rate-info">
+            <small>Tipo de cambio: <span id="exchange-rate">1 USD = 20.50 MXN</span></small>
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Lightbox JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
+    <script>
+        // Variable global para almacenar el número de WhatsApp
+        let whatsappNumber = '';
+        // Variable para la galería actual
+        let imagenesActuales = [];
+        let imagenActualIndex = 0;
+        // Variables para el conversor de moneda
+        let terrenosData = [];
+        let tipoCambio = 20.50; // Valor por defecto
+        let monedaActual = 'MXN';
+
+  // Función para obtener el tipo de cambio actual con tu API key
+function obtenerTipoCambio() {
+    // Mostrar indicador de carga
+    $('#exchange-rate').text('Obteniendo tipo de cambio...');
+    
+    // Tu URL personalizada con la API key
+    fetch('https://v6.exchangerate-api.com/v6/dd1a3b6686f1934e892b1518/latest/USD')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Error en la respuesta de la API');
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.result === 'success') {
+                // Extraer el tipo de cambio para MXN
+                tipoCambio = data.conversion_rates.MXN;
+                
+                // Mostrar la fecha de la última actualización
+                const fechaActualizacion = new Date(data.time_last_update_utc);
+                const opcionesFecha = { year: 'numeric', month: 'long', day: 'numeric' };
+                
+                $('#exchange-rate').html(`
+                    1 USD = ${tipoCambio.toFixed(4)} MXN 
+                    <small>(actualizado: ${fechaActualizacion.toLocaleDateString('es-MX', opcionesFecha)})</small>
+                `);
+                
+                // Animar la actualización de precios
+                $('.precio').each(function() {
+                    $(this).addClass('cambiando');
+                    setTimeout(() => {
+                        $(this).removeClass('cambiando');
+                    }, 300);
+                });
+                
+                actualizarPrecios();
+            } else {
+                throw new Error('La API no devolvió éxito');
+            }
+        })
+        .catch(error => {
+            console.error('Error al obtener tipo de cambio:', error);
+            // Usar valor por defecto si hay error
+            tipoCambio = 20.50;
+            $('#exchange-rate').html(`
+                1 USD = ${tipoCambio.toFixed(2)} MXN 
+                <small>(estimado - sin conexión a API)</small>
+            `);
+            
+            // Mostrar notificación amigable
+            console.log('Usando tipo de cambio estimado. Verifica tu conexión o la API key.');
+        });
+}
+
+        // Cargar datos del archivo JSON
+        $(document).ready(function() {
+            // Obtener tipo de cambio
+            obtenerTipoCambio();
+            
+            // Cargar preferencia de moneda
+            const monedaGuardada = localStorage.getItem('monedaPreferida');
+            if (monedaGuardada) {
+                monedaActual = monedaGuardada;
+                $('#currency-select').val(monedaActual);
+            }
+            
+            $.getJSON('datos.json', function(data) {
+                // Guardar datos de terrenos
+                terrenosData = data.terrenos;
+                
+                // Guardar número de WhatsApp
+                whatsappNumber = data.contacto.whatsapp;
+                
+                // Cargar terrenos
+                let terrenosHtml = '';
+                data.terrenos.forEach((terreno, index) => {
+                    // Crear mensaje predeterminado para WhatsApp
+                    const mensaje = encodeURIComponent(`Hola, me interesa el terreno: ${terreno.titulo} - ${terreno.ubicacion} (${terreno.precio}). ¿Podrían darme más información?`);
+                    
+                    terrenosHtml += `
+                        <div class="terreno-card">
+                            <div class="terreno-imagen-principal" onclick="abrirGaleria(${index})">
+                                <img src="${terreno.imagenes[0]}" alt="${terreno.titulo}" class="terreno-imagen">
+                                <div class="overlay-galeria">
+                                    <i class="fas fa-images"></i>
+                                    <span>${terreno.imagenes.length} fotos</span>
+                                </div>
+                            </div>
+                            <div class="terreno-info">
+                                <h3>${terreno.titulo}</h3>
+                                <p class="ubicacion"><i class="fas fa-map-marker-alt"></i> ${terreno.ubicacion}</p>
+                                <p class="descripcion">${terreno.descripcion}</p>
+                                <p class="medidas"><i class="fas fa-ruler-combined"></i> ${terreno.medidas}</p>
+                                <p class="precio" data-precio-original="${terreno.precio}">${formatearPrecio(terreno.precio, monedaActual)}</p>
+                                <button class="btn-whatsapp" onclick="abrirWhatsapp('${terreno.titulo}', '${terreno.ubicacion}', '${terreno.precio}')">
+                                    <i class="fab fa-whatsapp"></i> Consultar por WhatsApp
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#terrenos-container').html(terrenosHtml);
+
+                // Cargar información de contacto
+                let contactoHtml = `
+                    <div class="contacto-info">
+                        <h3><i class="fas fa-user"></i> ${data.contacto.nombre}</h3>
+                        <p><i class="fas fa-phone"></i> ${data.contacto.telefono}</p>
+                        <p><i class="fab fa-whatsapp"></i> <a href="https://wa.me/${data.contacto.whatsapp.replace(/[^0-9]/g, '')}" target="_blank" class="whatsapp-link">${data.contacto.whatsapp}</a></p>
+                        <p><i class="fas fa-envelope"></i> ${data.contacto.email}</p>
+                        <p><i class="fas fa-clock"></i> ${data.contacto.horario}</p>
+                        <a href="https://wa.me/${data.contacto.whatsapp.replace(/[^0-9]/g, '')}" target="_blank" class="btn-whatsapp-contacto">
+                            <i class="fab fa-whatsapp"></i> Contáctanos por WhatsApp
+                        </a>
+                    </div>
+                `;
+                $('#contacto-info').html(contactoHtml);
+            });
+        });
+
+        // Función para abrir WhatsApp con mensaje personalizado
+        function abrirWhatsapp(titulo, ubicacion, precio) {
+            if (!whatsappNumber) {
+                alert('Error: Número de WhatsApp no configurado');
+                return;
+            }
+            
+            // Limpiar el número (eliminar espacios, guiones, etc.)
+            const numeroLimpio = whatsappNumber.replace(/[^0-9]/g, '');
+            
+            // Crear mensaje personalizado
+            const mensaje = encodeURIComponent(
+                `Hola, me interesa el terreno: ${titulo}\n` +
+                `Ubicación: ${ubicacion}\n` +
+                `Precio: ${precio}\n\n` +
+                `¿Podrían darme más información?`
+            );
+            
+            // Abrir WhatsApp
+            window.open(`https://wa.me/${numeroLimpio}?text=${mensaje}`, '_blank');
+        }
+
+        // Funciones para la galería
+        function abrirGaleria(index) {
+            $.getJSON('datos.json', function(data) {
+                const terreno = data.terrenos[index];
+                imagenesActuales = terreno.imagenes;
+                imagenActualIndex = 0;
+                
+                $('#galeria-titulo').text(terreno.titulo);
+                mostrarImagenActual();
+                cargarMiniaturas();
+                $('#galeria-modal').show();
+                $('body').css('overflow', 'hidden');
+            });
+        }
+
+        function cerrarGaleria() {
+            $('#galeria-modal').hide();
+            $('body').css('overflow', 'auto');
+        }
+
+        function mostrarImagenActual() {
+            if (imagenesActuales.length > 0) {
+                $('#galeria-imagen-principal').attr('src', imagenesActuales[imagenActualIndex]);
+                $('#contador-imagen').text(`${imagenActualIndex + 1} / ${imagenesActuales.length}`);
+            }
+        }
+
+        function cambiarImagen(direccion) {
+            imagenActualIndex += direccion;
+            if (imagenActualIndex < 0) {
+                imagenActualIndex = imagenesActuales.length - 1;
+            } else if (imagenActualIndex >= imagenesActuales.length) {
+                imagenActualIndex = 0;
+            }
+            mostrarImagenActual();
+            actualizarMiniaturasActivas();
+        }
+
+        function cargarMiniaturas() {
+            let miniaturasHtml = '';
+            imagenesActuales.forEach((img, idx) => {
+                miniaturasHtml += `
+                    <img src="${img}" 
+                         class="miniatura ${idx === imagenActualIndex ? 'activa' : ''}" 
+                         onclick="irAImagen(${idx})"
+                         alt="Miniatura ${idx + 1}">
+                `;
+            });
+            $('#galeria-miniaturas').html(miniaturasHtml);
+        }
+
+        function irAImagen(index) {
+            imagenActualIndex = index;
+            mostrarImagenActual();
+            actualizarMiniaturasActivas();
+        }
+
+        function actualizarMiniaturasActivas() {
+            $('.miniatura').each(function(idx) {
+                if (idx === imagenActualIndex) {
+                    $(this).addClass('activa');
+                } else {
+                    $(this).removeClass('activa');
+                }
+            });
+        }
+
+        // Cerrar galería con tecla ESC
+        $(document).keydown(function(e) {
+            if (e.key === "Escape") {
+                cerrarGaleria();
+            } else if (e.key === "ArrowLeft") {
+                cambiarImagen(-1);
+            } else if (e.key === "ArrowRight") {
+                cambiarImagen(1);
+            }
+        });
+
+        // Cerrar al hacer clic fuera del contenido
+        $(window).click(function(event) {
+            if ($(event.target).hasClass('galeria-modal')) {
+                cerrarGaleria();
+            }
+        });
+    </script>
+</body>
+</html>
